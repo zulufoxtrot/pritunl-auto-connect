@@ -1,4 +1,5 @@
 # Development only. The runtime needs nothing beyond the Python stdlib for
 # `vpn`, plus requirements.txt for the tray.
-coverage>=7
+# [toml] pulls in tomli on Python < 3.11 so `coverage` can read pyproject.toml.
+coverage[toml]>=7
 ruff>=0.5
