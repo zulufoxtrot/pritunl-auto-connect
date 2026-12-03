@@ -1,0 +1,4 @@
+# Development only. The runtime needs nothing beyond the Python stdlib for
+# `vpn`, plus requirements.txt for the tray.
+coverage>=7
+ruff>=0.5

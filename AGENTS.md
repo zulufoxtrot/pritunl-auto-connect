@@ -5,8 +5,9 @@ Guidance for agents working in this repo.
 ## What this is
 
 A two-file Python tool that keeps a Pritunl VPN tunnel up without re-typing
-TOTP codes. There is no package, no test suite, no build step, and no
-dependency manager for the core.
+TOTP codes. There is no package, no build step, and no dependency manager for
+the core. Tests use the stdlib's `unittest` (plus coverage and ruff as dev-only
+tooling); see `tests/` and `requirements-dev.txt`.
 
 - `vpn` — the CLI and the daemon. Extensionless Python script, **stdlib only**.
   This is the single source of truth for all VPN logic.
@@ -15,6 +16,9 @@ dependency manager for the core.
   (macOS).
 - `README.md` — user-facing docs. Update it when you add or change a command,
   a config key, or an install path.
+- `tests/` — `unittest` suite for both files, run with
+  `python3 -m unittest discover -s tests -t tests`. No runtime dependency, and
+  skips whatever GUI toolkit is missing.
 
 ## Ground rules
 
@@ -99,8 +103,18 @@ blocking subprocess calls.
 
 ## How to verify
 
-There are no automated tests, so verify against the real CLI and report what
-you actually ran:
+Run the suite first, then check the real CLI and report what you actually ran:
+
+```sh
+python3 -m unittest discover -s tests -t tests
+python3 -m ruff check tray.py tests
+```
+
+The suite must stay hermetic: patch `vpn install`, `pritunl-client`, `launchctl`
+and `systemctl`, and point `STATE_PATH`/`LOG_PATH`/`HOME` at a temp directory.
+A test that dials the real tunnel or writes `~/Library/Logs` is a bug.
+
+Live checks:
 
 ```sh
 python3 -c "import ast;ast.parse(open('vpn').read())"   # syntax check

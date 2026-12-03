@@ -9,5 +9,13 @@ com.local.vpn-tray.plist
 __pycache__/
 *.pyc
 
+# Test tooling
+.coverage
+coverage.xml
+htmlcov/
+
 # macOS
 .DS_Store
+
+# IDE
+/.idea/

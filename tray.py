@@ -140,7 +140,7 @@ def render_icon_png(color, enabled: bool = True) -> bytes:
     try:
         return _png_bytes(make_overlay_image(load_base(), color, enabled))
     except Exception:
-        from AppKit import NSBezierPath, NSColor, NSMakePoint, NSMakeRect, NSImage
+        from AppKit import NSBezierPath, NSColor, NSImage, NSMakePoint, NSMakeRect
         image = NSImage.alloc().initWithSize_((ICON_SIZE, ICON_SIZE))
         image.lockFocus()
         # NSImage origin is bottom-left; top-right = high x, high y.
@@ -522,10 +522,12 @@ def run_linux() -> int:
 
 def run_macos() -> int:
     try:
-        import objc  # noqa: F401  (ensures PyObjC bridges are installed)
         import queue
-        from Foundation import NSObject
+
+        import objc  # noqa: F401  (ensures PyObjC bridges are installed)
         from AppKit import (
+            NSURL,
+            NSAlert,
             NSApplication,
             NSApplicationActivationPolicyAccessory,
             NSDate,
@@ -535,10 +537,9 @@ def run_macos() -> int:
             NSMenuItem,
             NSStatusBar,
             NSVariableStatusItemLength,
-            NSAlert,
             NSWorkspace,
-            NSURL,
         )
+        from Foundation import NSObject
     except ImportError as exc:
         print("tray needs PyObjC on macOS ({}): pip install pyobjc-framework-Cocoa".format(exc),
               file=sys.stderr)

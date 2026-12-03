@@ -1,0 +1,27 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dev tooling
+        run: python -m pip install -r requirements-dev.txt
+      - name: Lint
+        run: python -m ruff check tray.py tests
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t tests
+      - name: Coverage
+        run: |
+          python -m coverage run -m unittest discover -s tests -t tests
+          python -m coverage report

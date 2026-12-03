@@ -1,0 +1,31 @@
+# Tooling configuration only — this repo is deliberately not an installable
+# package (see AGENTS.md): `vpn` is an extensionless stdlib script and
+# `tray.py` is run as a script.
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+# No "UP": the repo writes "{}.format(x)" on purpose (see AGENTS.md style).
+select = ["E", "F", "W", "I", "B", "SIM"]
+# Explicit `except Exception: pass` next to a comment says more than suppress().
+ignore = ["SIM105"]
+
+[tool.ruff.lint.per-file-ignores]
+# The tests patch module attributes, build fixtures inline, and nest `with`
+# blocks to keep each patch visible on its own line.
+"tests/*" = ["E501", "SIM117"]
+
+[tool.coverage.run]
+branch = true
+include = ["vpn", "tray.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_lines = [
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+    "except ImportError as exc:",
+]

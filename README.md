@@ -136,6 +136,23 @@ reachability before dialing. Run `vpn diag` after a wake to confirm routing and
 DNS. Only enable `auto_wifi_reset` once diagnostics confirm the tunnel is at
 fault.
 
+## Development
+
+Both files are plain scripts, so there is nothing to install to work on them.
+The tests use the standard library's `unittest` plus coverage and ruff:
+
+```sh
+python3 -m pip install -r requirements-dev.txt
+python3 -m unittest discover -s tests -t tests
+python3 -m coverage run -m unittest discover -s tests -t tests && python3 -m coverage report
+python3 -m ruff check tray.py tests
+```
+
+The suite never touches your config, state file, tunnel or service units:
+`vpn install` and every `pritunl-client` call are stubbed, and state and log
+paths point at a temporary directory. Tests that need Pillow or PyObjC skip
+when those are absent, so the suite runs on a bare CI runner.
+
 ## Uninstall
 
 ```sh

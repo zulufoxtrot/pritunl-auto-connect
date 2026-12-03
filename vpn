@@ -186,16 +186,19 @@ class MacOSOps(PlatformOps):
         return 0, "installed launchd job {}".format(PLIST_PATH)
 
     def uninstall_service(self) -> int:
-        for label in (SERVICE_LABEL, "com.local.vpn-connector"):
+        # The current label is removed through PLIST_PATH; the legacy name from
+        # the first release is cleaned up best-effort.
+        legacy = HOME / "Library" / "LaunchAgents" / "com.local.vpn-connector.plist"
+        for label, path in ((SERVICE_LABEL, PLIST_PATH),
+                            ("com.local.vpn-connector", legacy)):
             self._launchctl("bootout", "gui/{}/{}".format(os.getuid(), label))
-            stale = HOME / "Library" / "LaunchAgents" / (label + ".plist")
-            if stale.exists():
-                stale.unlink()
+            if path.exists():
+                path.unlink()
         return 0
 
     def install_tray(self, script: Path, python: Path) -> Tuple[int, str]:
         plist = MAC_PLIST_TEMPLATE.format(
-            label=TRAY_LABEL, script=str(HERE / "tray.py"), python=python, log=LOG_PATH,
+            label=TRAY_LABEL, script=str(script.parent / "tray.py"), python=python, log=LOG_PATH,
             command="", keepalive=KEEPALIVE_ON_FAILURE,
         )
         TRAY_PLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
