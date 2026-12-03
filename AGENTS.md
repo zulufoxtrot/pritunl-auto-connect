@@ -114,6 +114,17 @@ The suite must stay hermetic: patch `vpn install`, `pritunl-client`, `launchctl`
 and `systemctl`, and point `STATE_PATH`/`LOG_PATH`/`HOME` at a temp directory.
 A test that dials the real tunnel or writes `~/Library/Logs` is a bug.
 
+macOS alone is not enough — platform-branch attributes and CI's Ubuntu runner
+have bitten twice. Run the Linux pass too:
+
+```sh
+docker run --rm -v "$PWD":/src:ro python:3.12-slim sh -c \
+  'mkdir -p /work && cp -r /src/. /work && cd /work && python -m unittest discover -s tests -t tests'
+```
+
+The workflow runs 3.12 and 3.15 on `ubuntu-latest`. Keep the matrix versions to
+what `actions/python-versions` can actually provision for that image.
+
 Live checks:
 
 ```sh

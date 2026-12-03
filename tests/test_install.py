@@ -37,10 +37,13 @@ class InstallTest(unittest.TestCase):
         self.home = Path(self._tmp.name)
         self.plist = self.home / "daemon.plist"
         self.tray_plist = self.home / "tray.plist"
+        # PLIST_PATH/TRAY_PLIST_PATH only exist on the macOS branch of `vpn`'s
+        # per-platform constants, so create them here: the launchd installers
+        # are pure string work and are worth exercising on Linux CI too.
         for name, value in (("PLIST_PATH", self.plist),
                             ("TRAY_PLIST_PATH", self.tray_plist),
                             ("HOME", self.home)):
-            patcher = mock.patch.object(vpn, name, value)
+            patcher = mock.patch.object(vpn, name, value, create=True)
             patcher.start()
             self.addCleanup(patcher.stop)
 
