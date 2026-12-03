@@ -1,2 +1,4 @@
-pystray>=0.19
+# Tray UI only — the `vpn` CLI itself is stdlib-only.
+pystray>=0.19; sys_platform != "darwin"
 Pillow>=10
+pyobjc-framework-Cocoa>=9; sys_platform == "darwin"

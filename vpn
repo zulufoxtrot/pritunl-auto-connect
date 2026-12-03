@@ -169,7 +169,8 @@ class MacOSOps(PlatformOps):
 
     def install_service(self, script: Path, python: Path, log: Path) -> Tuple[int, str]:
         plist = MAC_PLIST_TEMPLATE.format(
-            label=SERVICE_LABEL, script=script, python=python, log=log, command="\n        <string>daemon</string>"
+            label=SERVICE_LABEL, script=script, python=python, log=log,
+            command="\n        <string>daemon</string>", keepalive=KEEPALIVE_ALWAYS,
         )
         PLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
         PLIST_PATH.write_text(plist, encoding="utf-8")
@@ -194,7 +195,8 @@ class MacOSOps(PlatformOps):
 
     def install_tray(self, script: Path, python: Path) -> Tuple[int, str]:
         plist = MAC_PLIST_TEMPLATE.format(
-            label=TRAY_LABEL, script=str(HERE / "tray.py"), python=python, log=LOG_PATH, command=""
+            label=TRAY_LABEL, script=str(HERE / "tray.py"), python=python, log=LOG_PATH,
+            command="", keepalive=KEEPALIVE_ON_FAILURE,
         )
         TRAY_PLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
         TRAY_PLIST_PATH.write_text(plist, encoding="utf-8")
@@ -410,6 +412,46 @@ def get_ops() -> PlatformOps:
     return PlatformOps()
 
 
+TRAY_IMPORTS = ["objc", "AppKit", "PIL"] if IS_MAC else ["pystray", "PIL"]
+
+
+def _can_run_tray(python: Path) -> bool:
+    """True if ``python`` can import the tray's GUI dependencies."""
+    try:
+        r = subprocess.run([str(python), "-c", "import " + ", ".join(TRAY_IMPORTS)],
+                           capture_output=True, timeout=20)
+    except Exception:
+        return False
+    return r.returncode == 0
+
+
+def select_tray_python() -> Tuple[Optional[Path], str]:
+    """Pick an interpreter that can actually run tray.py.
+
+    The launchd/systemd unit pins whichever path we write here, and a pinned
+    path can vanish (Xcode/CLT update, Homebrew python bump). That is exactly
+    how the tray once became unstartable: launchd kept reporting
+    ``last exit code = 78: EX_CONFIG`` because the interpreter was gone, and
+    the menu-bar icon never came back. Probe candidates first and refuse to
+    install a unit that cannot spawn.
+    """
+    candidates: List[Path] = []
+    seen: List[str] = []
+    for cand in [str(sys.executable), shutil.which("python3") or ""]:
+        if not cand or cand in seen:
+            continue
+        seen.append(cand)
+        if Path(cand).exists():
+            candidates.append(Path(cand))
+    if not candidates:
+        return None, "no python3 interpreter found"
+    for cand in candidates:
+        if _can_run_tray(cand):
+            return cand, ""
+    return None, "{} cannot import {}; pip install -r requirements.txt".format(
+        candidates[0], ", ".join(TRAY_IMPORTS))
+
+
 MAC_PLIST_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -423,8 +465,7 @@ MAC_PLIST_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
     </array>
     <key>RunAtLoad</key>
     <true/>
-    <key>KeepAlive</key>
-    <true/>
+    <key>KeepAlive</key>{keepalive}
     <key>ProcessType</key>
     <string>Interactive</string>
     <key>ThrottleInterval</key>
@@ -436,6 +477,16 @@ MAC_PLIST_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
 </dict>
 </plist>
 """
+
+# KeepAlive for the daemon: always up. For the tray: restart it when it crashes
+# but honour a clean quit, otherwise clicking "Quit Tray" makes the icon vanish
+# and silently reappear ten seconds later.
+KEEPALIVE_ALWAYS = "\n    <true/>"
+KEEPALIVE_ON_FAILURE = """
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>"""
 
 SYSTEMD_UNIT_TEMPLATE = """[Unit]
 Description={description}
@@ -909,8 +960,14 @@ def cmd_install(cfg: Dict[str, Any] = None, with_tray: bool = False) -> int:  # 
     print("CLI symlink: {} -> {}".format(link, script))
 
     if with_tray:
-        tcode, tmsg = ops.install_tray(script, python)
+        tpython, terr = select_tray_python()
+        if tpython is None:
+            print("Tray: FAILED ({})".format(terr))
+            return 1
+        tcode, tmsg = ops.install_tray(script, tpython)
         print("Tray: {} ({})".format("installed" if tcode == 0 else "FAILED", tmsg))
+        if tcode != 0:
+            return tcode
     return code
 
 

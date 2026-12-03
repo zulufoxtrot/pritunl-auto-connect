@@ -23,7 +23,7 @@ Works on Linux, in theory, and macOS.
 - Honors manual disconnect. When you click Disconnect, the watchdog stays
   down. It only reconnects on unexpected drops.
 - Shows a menu-bar or system-tray icon. The menu has Connect, Disconnect,
-  Auto-reconnect, About, and Quit. About shows the author and repo link.
+  Auto-reconnect, About, and Quit Tray. About shows the author and repo link.
 - Can optionally power-cycle Wi-Fi if the tunnel fails repeatedly after wake.
   This is off by default and every attempt is logged.
 
@@ -59,11 +59,27 @@ Works on Linux, in theory, and macOS.
    python3 -m pip install -r requirements.txt
    ```
 
+   On macOS that installs PyObjC plus Pillow. On Linux it installs pystray
+   plus Pillow. `vpn install --tray` checks that the interpreter it pins can
+   import them, and refuses to install a tray that could not start.
+
 4. Install the service. Add `--tray` to also install the tray app.
 
    ```sh
    ./vpn install --tray
    ```
+
+## Tray
+
+The dot on the logo is the tunnel: green connected, amber connecting or
+disconnecting, red disconnected, grey auto-reconnect off. While an action is
+running the dot stays amber until the CLI answers, so it never flips back to
+the state you just left.
+
+The menu has Connect/Disconnect, an Auto-reconnect toggle, About, and Quit
+Tray. Quit Tray stops the icon and leaves the watchdog running; it does not
+restart on its own. If the tray crashes instead, launchd or systemd starts it
+again.
 
 ## Commands
 
