@@ -493,15 +493,14 @@ def run_linux() -> int:
                 default=True,
             ),
             pystray.MenuItem(
-                lambda item: "Auto-reconnect: {}".format(
-                    "on" if snapshot()["enabled"] else "off"),
+                "Auto-reconnect",
                 lambda icon, item: toggle_auto(),
                 checked=lambda item: bool(snapshot()["enabled"]),
             ),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("About…", lambda icon, item: bg(show_about_dialog)),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Quit Tray", lambda icon, item: (
+            pystray.MenuItem("Quit", lambda icon, item: (
                 _should_quit.set(), poller.stop(), icon.stop())),
         )
 
@@ -582,11 +581,11 @@ def run_macos() -> int:
     connect_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
         "Connect", "toggleConnect:", "")
     auto_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-        "Auto-reconnect: on", "toggleAuto:", "")
+        "Auto-reconnect", "toggleAuto:", "")
     about_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_("About…", "about:", "")
     # No key equivalent on Quit: a stray Cmd+Q used to take the menu-bar icon
     # down with it. Quitting is an explicit click now.
-    quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_("Quit Tray", "quit:", "")
+    quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_("Quit", "quit:", "")
 
     def apply_info(info: Dict[str, object]) -> None:
         """Paint the menu-bar button and menu from one info dict."""
@@ -603,8 +602,6 @@ def run_macos() -> int:
             connect_item.setTitle_("Disconnect" if active else "Connect")
             connect_item.setTag_(TAG_DISCONNECT if active else TAG_CONNECT)
             connect_item.setEnabled_(not state["pending"])
-            auto_item.setTitle_("Auto-reconnect: {}".format(
-                "on" if info.get("enabled", True) else "off"))
             auto_item.setState_(1 if info.get("enabled", True) else 0)
             auto_item.setEnabled_(not state["pending"])
         except Exception as exc:
