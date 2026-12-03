@@ -63,11 +63,24 @@ Works on Linux, in theory, and macOS.
    plus Pillow. `vpn install --tray` checks that the interpreter it pins can
    import them, and refuses to install a tray that could not start.
 
+   If `pip` refuses with `externally-managed-environment` (Homebrew, recent
+   Debian and Ubuntu), use a venv and install with it, so the service units
+   pin an interpreter that holds the dependencies:
+
+   ```sh
+   python3 -m venv ~/.local/share/vpn-connector/venv
+   ~/.local/share/vpn-connector/venv/bin/pip install -r requirements.txt
+   ~/.local/share/vpn-connector/venv/bin/python ./vpn install --tray
+   ```
+
 4. Install the service. Add `--tray` to also install the tray app.
 
    ```sh
    ./vpn install --tray
    ```
+
+   With a venv, run it as `~/.local/share/vpn-connector/venv/bin/python
+   ./vpn install --tray` instead, so the units pin that interpreter.
 
 ## Tray
 
